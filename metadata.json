@@ -1,0 +1,6 @@
+{
+  "name": "先放這",
+  "description": "收集連結、靈感與筆記的深色極簡收藏夾 APP，支援系統分享、自動預覽、標籤分類、隨機回顧與雲端同步備份。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "SavedItem": {
+      "title": "SavedItem",
+      "description": "A bookmarked link or plain-text inspiration backed up from HoldOn local Room storage.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "url": {
+          "type": "string",
+          "description": "Saved URL, or empty string for pure text notes."
+        },
+        "title": {
+          "type": "string",
+          "description": "Extracted Open Graph title or user-entered title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Extracted preview description or text body."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Thumbnail URL from Open Graph or YouTube fallback."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["INSTAGRAM", "THREADS", "YOUTUBE", "WEB", "NOTE"],
+          "description": "Detected source platform."
+        },
+        "domain": {
+          "type": "string",
+          "description": "Host domain of the URL."
+        },
+        "collectionId": {
+          "type": "string",
+          "description": "Associated collection document ID or empty string when uncategorized."
+        },
+        "note": {
+          "type": "string",
+          "description": "Personal reflection or memo."
+        },
+        "tagIds": {
+          "type": "array",
+          "description": "List of attached tag document IDs (max 20)."
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Whether the user marked the item as read."
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "Whether the item is archived."
+        },
+        "clientCreatedAt": {
+          "type": "number",
+          "description": "Original local creation epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on create."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp() on every write."
+        }
+      },
+      "required": [
+        "userId",
+        "url",
+        "title",
+        "description",
+        "imageUrl",
+        "platform",
+        "domain",
+        "collectionId",
+        "note",
+        "tagIds",
+        "read",
+        "archived",
+        "clientCreatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedCollection": {
+      "title": "SavedCollection",
+      "description": "User-defined collection folder or album.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Collection display name."
+        },
+        "emoji": {
+          "type": "string",
+          "description": "Optional emoji badge."
+        },
+        "colorHex": {
+          "type": "string",
+          "description": "Accent color hex string (#RRGGBB)."
+        },
+        "clientCreatedAt": {
+          "type": "number",
+          "description": "Original local creation epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on create."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp() on every write."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "emoji",
+        "colorHex",
+        "clientCreatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedTag": {
+      "title": "SavedTag",
+      "description": "User-defined or default tag label.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Tag text without leading #."
+        },
+        "clientCreatedAt": {
+          "type": "number",
+          "description": "Original local creation epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on create."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp() on every write."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "clientCreatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/SavedItem" },
+      "description": "Per-user cloud backup of saved links and notes."
+    },
+    "/users/{userId}/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/SavedCollection" },
+      "description": "Per-user cloud backup of custom collections."
+    },
+    "/users/{userId}/tags/{tagId}": {
+      "schema": { "$ref": "#/entities/SavedTag" },
+      "description": "Per-user cloud backup of tags."
+    }
+  }
+}

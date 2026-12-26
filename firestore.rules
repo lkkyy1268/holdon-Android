@@ -1,0 +1,155 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlatform(p) {
+      return p in ['INSTAGRAM', 'THREADS', 'YOUTUBE', 'WEB', 'NOTE'];
+    }
+
+    function isValidSavedItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.url is string && data.url.size() <= 2048 &&
+        data.title is string && data.title.size() <= 300 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.imageUrl is string && data.imageUrl.size() <= 2048 &&
+        data.platform is string && isValidPlatform(data.platform) &&
+        data.domain is string && data.domain.size() <= 200 &&
+        data.collectionId is string && data.collectionId.size() <= 128 &&
+        data.note is string && data.note.size() <= 5000 &&
+        data.tagIds is list && data.tagIds.size() <= 20 &&
+        (data.tagIds.size() == 0 || data.tagIds[0] is string) &&
+        data.read is bool &&
+        data.archived is bool &&
+        (data.clientCreatedAt is int || data.clientCreatedAt is float) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedCollection(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.emoji is string && data.emoji.size() <= 16 &&
+        data.colorHex is string && data.colorHex.size() <= 16 &&
+        data.colorHex.matches('^#[0-9a-fA-F]{6}$') &&
+        (data.clientCreatedAt is int || data.clientCreatedAt is float) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedTag(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        (data.clientCreatedAt is int || data.clientCreatedAt is float) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/items/{itemId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(itemId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(itemId) &&
+        incoming().keys().hasAll([
+          'userId', 'url', 'title', 'description', 'imageUrl', 'platform',
+          'domain', 'collectionId', 'note', 'tagIds', 'read', 'archived',
+          'clientCreatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'url', 'title', 'description', 'imageUrl', 'platform',
+          'domain', 'collectionId', 'note', 'tagIds', 'read', 'archived',
+          'clientCreatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSavedItem(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(itemId) &&
+        isValidSavedItem(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'url', 'title', 'description', 'imageUrl', 'platform',
+          'domain', 'collectionId', 'note', 'tagIds', 'read', 'archived',
+          'clientCreatedAt', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+
+    match /users/{userId}/collections/{collectionId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(collectionId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(collectionId) &&
+        incoming().keys().hasAll([
+          'userId', 'name', 'emoji', 'colorHex', 'clientCreatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'name', 'emoji', 'colorHex', 'clientCreatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSavedCollection(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(collectionId) &&
+        isValidSavedCollection(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'emoji', 'colorHex', 'clientCreatedAt', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(collectionId);
+    }
+
+    match /users/{userId}/tags/{tagId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(tagId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(tagId) &&
+        incoming().keys().hasAll([
+          'userId', 'name', 'clientCreatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'name', 'clientCreatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSavedTag(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(tagId) &&
+        isValidSavedTag(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'clientCreatedAt', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(tagId);
+    }
+  }
+}
